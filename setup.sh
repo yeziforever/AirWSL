@@ -52,11 +52,11 @@ install_packages() {
     if command -v pacman >/dev/null 2>&1; then
         run_root pacman -Sy --noconfirm --needed iw aircrack-ng usbutils wireless-regdb zstd linux-firmware-realtek
     elif command -v apt-get >/dev/null 2>&1; then
-        run_root env DEBIAN_FRONTEND=noninteractive apt-get update -qq
-        run_root env DEBIAN_FRONTEND=noninteractive apt-get install -y -qq iw aircrack-ng usbutils wireless-regdb zstd firmware-realtek 2>/dev/null \
-            || run_root env DEBIAN_FRONTEND=noninteractive apt-get install -y -qq iw aircrack-ng usbutils wireless-regdb zstd linux-firmware
+        run_root env DEBIAN_FRONTEND=noninteractive apt-get update
+        run_root env DEBIAN_FRONTEND=noninteractive apt-get install -y iw aircrack-ng usbutils wireless-regdb zstd firmware-realtek \
+            || run_root env DEBIAN_FRONTEND=noninteractive apt-get install -y iw aircrack-ng usbutils wireless-regdb zstd linux-firmware
     elif command -v dnf >/dev/null 2>&1; then
-        run_root dnf install -y -q iw aircrack-ng usbutils wireless-regdb zstd linux-firmware
+        run_root dnf install -y iw aircrack-ng usbutils wireless-regdb zstd linux-firmware
     else
         log_warn "Unsupported package manager. Install iw, aircrack-ng, usbutils, zstd, and linux-firmware manually."
     fi
