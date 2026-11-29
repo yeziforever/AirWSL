@@ -5,17 +5,19 @@ set -euo pipefail
 MODE="attach"
 BUSID=""
 REG_DOMAIN=""
+TXPOWER=""
 SPOOF_MAC=0
 
 while [ $# -gt 0 ]; do
     case "$1" in
         -b|--busid)     BUSID="${2:-}"; shift 2 ;;
         -r|--reg)       REG_DOMAIN="${2^^}"; shift 2 ;;
+        -t|--txpower)   TXPOWER="${2:-}"; shift 2 ;;
         -m|--spoof-mac) SPOOF_MAC=1; shift ;;
         -d|--detach)    MODE="detach"; shift ;;
         -l|--list)      MODE="list"; shift ;;
         -h|--help)
-            echo "Usage: airwsl-attach [--busid <BUSID>] [--reg <CC>] [--spoof-mac] [--detach] [--list]"
+            echo "Usage: airwsl-attach [--busid <BUSID>] [--reg <CC>] [--txpower <dBm>] [--spoof-mac] [--detach] [--list]"
             exit 0
             ;;
         *) echo "Unknown option: $1" >&2; exit 1 ;;
@@ -193,6 +195,19 @@ fi
 if [ -n "$REG_DOMAIN" ]; then
     run_root iw reg set "$REG_DOMAIN"
     log_ok "Set regulatory domain to '$REG_DOMAIN' (make sure this matches your local regulations)."
+fi
+
+if [ -n "$TXPOWER" ]; then
+    if [[ "$TXPOWER" =~ ^[0-9]+$ ]]; then
+        MBM=$((TXPOWER * 100))
+        if run_root iw dev "$IFACE" set txpower fixed "$MBM" 2>/dev/null; then
+            log_ok "Requested TX power ${TXPOWER} dBm (${MBM} mBm) on '$IFACE' (capped by hardware/regdb limits)."
+        else
+            log_warn "Driver did not accept fixed TX power ${TXPOWER} dBm on '$IFACE'."
+        fi
+    else
+        log_warn "Invalid --txpower value '$TXPOWER' (expected integer dBm, e.g. 20)."
+    fi
 fi
 
 if [ "$SPOOF_MAC" -eq 1 ]; then

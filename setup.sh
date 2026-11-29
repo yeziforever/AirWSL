@@ -5,13 +5,15 @@ set -euo pipefail
 FW_DIR="/mnt/wsl/firmware"
 BUSID=""
 REG_DOMAIN=""
+TXPOWER=""
 
 while [ $# -gt 0 ]; do
     case "$1" in
-        -b|--busid) BUSID="${2:-}"; shift 2 ;;
-        -r|--reg)   REG_DOMAIN="${2^^}"; shift 2 ;;
+        -b|--busid)   BUSID="${2:-}"; shift 2 ;;
+        -r|--reg)     REG_DOMAIN="${2^^}"; shift 2 ;;
+        -t|--txpower) TXPOWER="${2:-}"; shift 2 ;;
         -h|--help)
-            echo "Usage: ./setup.sh [--busid <BUSID>] [--reg <COUNTRY_CODE>]"
+            echo "Usage: ./setup.sh [--busid <BUSID>] [--reg <CC>] [--txpower <dBm>]"
             exit 0
             ;;
         *) echo "Unknown option: $1" >&2; exit 1 ;;
@@ -157,4 +159,5 @@ log_info "Attaching USB Wi-Fi adapter to WSL2..."
 ATTACH_ARGS=()
 [ -n "$BUSID" ] && ATTACH_ARGS+=(--busid "$BUSID")
 [ -n "$REG_DOMAIN" ] && ATTACH_ARGS+=(--reg "$REG_DOMAIN")
+[ -n "$TXPOWER" ] && ATTACH_ARGS+=(--txpower "$TXPOWER")
 /usr/local/bin/airwsl-attach "${ATTACH_ARGS[@]}"

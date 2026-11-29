@@ -35,10 +35,25 @@ Inside your WSL terminal (with the USB Wi-Fi adapter plugged in):
 git clone https://github.com/yeziforever/AirWSL.git
 cd AirWSL
 chmod +x setup.sh airwsl-attach
+
+# basic setup
 ./setup.sh
+
+# or set your regulatory domain (unlocks local channels like CH 12-13) and TX power
+./setup.sh --reg NP --txpower 20
 ```
 
 First time you use a new adapter, Windows requires an admin PowerShell once to bind it (`usbipd bind --busid <BUSID>`). After that, everything stays inside WSL.
+
+### Options (`setup.sh` / `airwsl-attach`)
+
+| Flag | What it does |
+| :--- | :--- |
+| `--reg <CC>` | Set regulatory domain via `iw reg set` (e.g. `NP`, `DE`, `US`, `JP`) and persist across WSL restarts |
+| `--txpower <dBm>` | Request fixed TX power in dBm (e.g. `20`, `25`; capped by hardware EEPROM and regdb limits) |
+| `--spoof-mac` | Randomize interface MAC address on attach (`airwsl-attach`, requires `macchanger`) |
+| `--busid <ID>` | Target a specific USB bus ID (e.g. `2-1`) |
+| `--detach` / `--list` | Detach adapter back to Windows or list `usbipd` devices (`airwsl-attach`) |
 
 ## Usage
 
@@ -52,20 +67,7 @@ sudo aireplay-ng --test wlu1  # check packet injection
 sudo airmon-ng stop wlu1      # back to managed mode
 ```
 
-### After a Windows reboot or replug
-
-When you reboot Windows or unplug the dongle, Windows takes the USB port back. Re-attach it to WSL from your Linux terminal with:
-
-```bash
-airwsl-attach                 # re-attach Wi-Fi adapter to WSL2
-airwsl-attach --detach        # hand it back to Windows
-airwsl-attach --list          # list USB devices
-airwsl-attach --busid 2-1     # attach a specific bus ID
-airwsl-attach --reg NP        # set regulatory domain (e.g. NP, DE, US)
-airwsl-attach --spoof-mac     # randomize MAC address (requires macchanger)
-```
-
-You can also pass `--reg <COUNTRY_CODE>` to `./setup.sh` (e.g. `./setup.sh --reg NP`) to persist your regulatory domain across WSL restarts.
+After a Windows reboot or replug, re-attach the adapter from WSL with `airwsl-attach` (e.g. `airwsl-attach --reg NP --txpower 20 --spoof-mac`).
 
 ## Tested on
 
@@ -75,4 +77,4 @@ If you test it on another chipset (`rtl8812au`, `mt7612u`, `ar9271`, etc.), open
 
 ## Note
 
-Only use this on networks you own or have permission to test. Setting a regulatory domain (`--reg`) or spoofing MAC addresses (`--spoof-mac`) is optional and entirely at your own responsibility—make sure your settings comply with local RF and telecom regulations. MIT licensed.
+Only use this on networks you own or have permission to test. Setting a regulatory domain (`--reg`), TX power (`--txpower`), or spoofing MAC addresses (`--spoof-mac`) is optional and entirely at your own responsibility—make sure your settings comply with local RF and telecom regulations. MIT licensed.
