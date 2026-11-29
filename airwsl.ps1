@@ -1,16 +1,16 @@
 <#
 .SYNOPSIS
-    Zero-compile USB Wi-Fi + monitor mode launcher for WSL2.
+    AirWSL - Zero-compile USB Wi-Fi Monitor Mode (airmon-ng) for WSL2.
 .DESCRIPTION
     Automatically detects a USB Wi-Fi adapter via usbipd-win, attaches it to WSL2,
     fixes the WSL2 root-namespace firmware & zstd decompression issues, reloads the
     in-tree kernel driver, and enables monitor mode via airmon-ng.
 .EXAMPLE
-    .\wsl-wifi.ps1 start
-    .\wsl-wifi.ps1 start -Distro archlinux -BusId 2-1
-    .\wsl-wifi.ps1 status
-    .\wsl-wifi.ps1 scan
-    .\wsl-wifi.ps1 stop
+    .\airwsl.ps1 start
+    .\airwsl.ps1 start -Distro archlinux -BusId 2-1
+    .\airwsl.ps1 status
+    .\airwsl.ps1 scan
+    .\airwsl.ps1 stop
 #>
 
 [CmdletBinding()]
@@ -89,7 +89,7 @@ function Resolve-WifiDevice($usbipd, $requestedBusId) {
     if ($requestedBusId) {
         $match = $devices | Where-Object { $_.BusId -eq $requestedBusId } | Select-Object -First 1
         if (-not $match) {
-            throw "No USB device found with BusId '$requestedBusId'. Run '.\wsl-wifi.ps1 list' to see devices."
+            throw "No USB device found with BusId '$requestedBusId'. Run '.\airwsl.ps1 list' to see devices."
         }
         return $match
     }
@@ -121,7 +121,7 @@ function Convert-ToWslPath([string]$winPath) {
 }
 
 function Invoke-WslLinuxScript([string]$linuxAction, [bool]$noMon = $false) {
-    $scriptWinPath = Join-Path $PSScriptRoot "scripts\wsl-wifi-linux.sh"
+    $scriptWinPath = Join-Path $PSScriptRoot "scripts\airwsl-linux.sh"
     if (-not (Test-Path $scriptWinPath)) {
         throw "Missing Linux helper script at $scriptWinPath"
     }
@@ -156,7 +156,7 @@ switch ($Action) {
             & $usbipd bind --busid $dev.BusId
             if ($LASTEXITCODE -ne 0) {
                 Write-Err "Binding requires Administrator privileges (one-time per adapter)."
-                Write-Host "Run this once in an Administrator PowerShell, then re-run '.\wsl-wifi.ps1 start':" -ForegroundColor Yellow
+                Write-Host "Run this once in an Administrator PowerShell, then re-run '.\airwsl.ps1 start':" -ForegroundColor Yellow
                 Write-Host "    usbipd bind --busid $($dev.BusId)" -ForegroundColor White
                 exit 1
             }
@@ -185,7 +185,7 @@ switch ($Action) {
 
         Write-Info "Configuring firmware and wireless interface inside WSL2..."
         Invoke-WslLinuxScript "start" $NoMonitor.IsPresent
-        Write-Ok "Done! You can now run '.\wsl-wifi.ps1 scan' or use 'airodump-ng' inside WSL."
+        Write-Ok "Done! You can now run '.\airwsl.ps1 scan' or use 'airodump-ng' inside WSL."
     }
 
     "stop" {
@@ -219,7 +219,7 @@ switch ($Action) {
     "scan" {
         $wslArgs = @()
         if ($Distro) { $wslArgs += @("-d", $Distro) }
-        $scanCmd = 'IFACE=$(iw dev | awk ''$1=="Interface"{print $2; exit}''); [ -n "$IFACE" ] && exec airodump-ng "$IFACE" || { echo "No Wi-Fi interface found. Run wsl-wifi.ps1 start first."; exit 1; }'
+        $scanCmd = 'IFACE=$(iw dev | awk ''$1=="Interface"{print $2; exit}''); [ -n "$IFACE" ] && exec airodump-ng "$IFACE" || { echo "No Wi-Fi interface found. Run airwsl.ps1 start first."; exit 1; }'
         $wslArgs += @("-u", "root", "bash", "-c", $scanCmd)
         & wsl.exe @wslArgs
     }

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# wsl-wifi-linux.sh - Zero-compile USB Wi-Fi firmware + monitor mode helper for WSL2
+# airwsl-linux.sh - Zero-compile USB Wi-Fi firmware + monitor mode helper for WSL2
 set -euo pipefail
 
 FW_DIR="/mnt/wsl/firmware"
@@ -176,7 +176,7 @@ case "$CMD" in
     scan)
         IFACE="$(find_iface || true)"
         if [ -z "$IFACE" ]; then
-            log_err "No wireless interface found. Run 'wsl-wifi.ps1 start' first."
+            log_err "No wireless interface found. Run 'airwsl.ps1 start' first."
             exit 1
         fi
         exec airodump-ng "$IFACE"
