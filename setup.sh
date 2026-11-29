@@ -37,6 +37,7 @@ install_packages() {
     command -v iw >/dev/null 2>&1 || missing+=(iw)
     command -v airmon-ng >/dev/null 2>&1 || missing+=(aircrack-ng)
     command -v lsusb >/dev/null 2>&1 || missing+=(usbutils)
+    command -v lspci >/dev/null 2>&1 || missing+=(pciutils)
 
     local need_fw=0
     if [ ! -d /lib/firmware/rtlwifi ] && [ ! -d /lib/firmware/rtw88 ] && [ ! -d /lib/firmware/mediatek ]; then
@@ -50,13 +51,13 @@ install_packages() {
 
     log_info "Installing wireless tools and firmware..."
     if command -v pacman >/dev/null 2>&1; then
-        run_root pacman -Sy --noconfirm --needed iw aircrack-ng usbutils wireless-regdb zstd linux-firmware-realtek
+        run_root pacman -Sy --noconfirm --needed iw aircrack-ng usbutils pciutils ethtool wireless-regdb zstd linux-firmware-realtek
     elif command -v apt-get >/dev/null 2>&1; then
         run_root env DEBIAN_FRONTEND=noninteractive apt-get update
-        run_root env DEBIAN_FRONTEND=noninteractive apt-get install -y iw aircrack-ng usbutils wireless-regdb zstd firmware-realtek \
-            || run_root env DEBIAN_FRONTEND=noninteractive apt-get install -y iw aircrack-ng usbutils wireless-regdb zstd linux-firmware
+        run_root env DEBIAN_FRONTEND=noninteractive apt-get install -y iw aircrack-ng usbutils pciutils ethtool wireless-regdb zstd firmware-realtek \
+            || run_root env DEBIAN_FRONTEND=noninteractive apt-get install -y iw aircrack-ng usbutils pciutils ethtool wireless-regdb zstd linux-firmware
     elif command -v dnf >/dev/null 2>&1; then
-        run_root dnf install -y iw aircrack-ng usbutils wireless-regdb zstd linux-firmware
+        run_root dnf install -y iw aircrack-ng usbutils pciutils ethtool wireless-regdb zstd linux-firmware
     else
         log_warn "Unsupported package manager. Install iw, aircrack-ng, usbutils, zstd, and linux-firmware manually."
     fi
