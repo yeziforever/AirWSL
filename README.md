@@ -61,7 +61,11 @@ airwsl-attach                 # re-attach Wi-Fi adapter to WSL2
 airwsl-attach --detach        # hand it back to Windows
 airwsl-attach --list          # list USB devices
 airwsl-attach --busid 2-1     # attach a specific bus ID
+airwsl-attach --reg NP        # set regulatory domain (e.g. NP, DE, US)
+airwsl-attach --spoof-mac     # randomize MAC address (requires macchanger)
 ```
+
+You can also pass `--reg <COUNTRY_CODE>` to `./setup.sh` (e.g. `./setup.sh --reg NP`) to persist your regulatory domain across WSL restarts.
 
 ## Tested on
 
@@ -71,4 +75,4 @@ If you test it on another chipset (`rtl8812au`, `mt7612u`, `ar9271`, etc.), open
 
 ## Note
 
-Only use this on networks you own or have permission to test. MIT licensed.
+Only use this on networks you own or have permission to test. Setting a regulatory domain (`--reg`) or spoofing MAC addresses (`--spoof-mac`) is optional and entirely at your own responsibility—make sure your settings comply with local RF and telecom regulations. MIT licensed.

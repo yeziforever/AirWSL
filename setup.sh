@@ -4,12 +4,14 @@ set -euo pipefail
 
 FW_DIR="/mnt/wsl/firmware"
 BUSID=""
+REG_DOMAIN=""
 
 while [ $# -gt 0 ]; do
     case "$1" in
         -b|--busid) BUSID="${2:-}"; shift 2 ;;
+        -r|--reg)   REG_DOMAIN="${2^^}"; shift 2 ;;
         -h|--help)
-            echo "Usage: ./setup.sh [--busid <BUSID>]"
+            echo "Usage: ./setup.sh [--busid <BUSID>] [--reg <COUNTRY_CODE>]"
             exit 0
             ;;
         *) echo "Unknown option: $1" >&2; exit 1 ;;
@@ -101,11 +103,20 @@ for pattern in "htc_*.fw*" "rt2870.bin*" "rt73.bin*" "carl9170*.fw*"; do
     done
 done
 
-if [ -w /sys/module/firmware_class/parameters/path ]; then
-    echo -n "$FW_DIR" > /sys/module/firmware_class/parameters/path
-fi
+    if [ -w /sys/module/firmware_class/parameters/path ]; then
+        echo -n "$FW_DIR" > /sys/module/firmware_class/parameters/path
+    fi
+
+    if [ -f /etc/airwsl-reg ]; then
+        CC="$(tr -d '[:space:]' < /etc/airwsl-reg)"
+        [ -n "$CC" ] && command -v iw >/dev/null 2>&1 && iw reg set "$CC" 2>/dev/null || true
+    fi
 EOF
     run_root chmod 755 /usr/local/sbin/airwsl-firmware
+    if [ -n "$REG_DOMAIN" ]; then
+        echo "$REG_DOMAIN" | run_root tee /etc/airwsl-reg >/dev/null
+        log_ok "Saved regulatory domain '$REG_DOMAIN' to /etc/airwsl-reg"
+    fi
     run_root /usr/local/sbin/airwsl-firmware
     log_ok "Configured firmware_class.path -> $FW_DIR"
 
@@ -143,8 +154,7 @@ install_attach_helper
 
 echo ""
 log_info "Attaching USB Wi-Fi adapter to WSL2..."
-if [ -n "$BUSID" ]; then
-    /usr/local/bin/airwsl-attach --busid "$BUSID"
-else
-    /usr/local/bin/airwsl-attach
-fi
+ATTACH_ARGS=()
+[ -n "$BUSID" ] && ATTACH_ARGS+=(--busid "$BUSID")
+[ -n "$REG_DOMAIN" ] && ATTACH_ARGS+=(--reg "$REG_DOMAIN")
+/usr/local/bin/airwsl-attach "${ATTACH_ARGS[@]}"

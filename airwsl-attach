@@ -4,14 +4,18 @@ set -euo pipefail
 
 MODE="attach"
 BUSID=""
+REG_DOMAIN=""
+SPOOF_MAC=0
 
 while [ $# -gt 0 ]; do
     case "$1" in
-        -b|--busid)  BUSID="${2:-}"; shift 2 ;;
-        -d|--detach) MODE="detach"; shift ;;
-        -l|--list)   MODE="list"; shift ;;
+        -b|--busid)     BUSID="${2:-}"; shift 2 ;;
+        -r|--reg)       REG_DOMAIN="${2^^}"; shift 2 ;;
+        -m|--spoof-mac) SPOOF_MAC=1; shift ;;
+        -d|--detach)    MODE="detach"; shift ;;
+        -l|--list)      MODE="list"; shift ;;
         -h|--help)
-            echo "Usage: airwsl-attach [--busid <BUSID>] [--detach] [--list]"
+            echo "Usage: airwsl-attach [--busid <BUSID>] [--reg <CC>] [--spoof-mac] [--detach] [--list]"
             exit 0
             ;;
         *) echo "Unknown option: $1" >&2; exit 1 ;;
@@ -184,6 +188,22 @@ fi
 if [ -z "$IFACE" ]; then
     log_err "No wireless interface found. Check 'lsusb' and 'sudo dmesg | tail -n 20'."
     exit 1
+fi
+
+if [ -n "$REG_DOMAIN" ]; then
+    run_root iw reg set "$REG_DOMAIN"
+    log_ok "Set regulatory domain to '$REG_DOMAIN' (make sure this matches your local regulations)."
+fi
+
+if [ "$SPOOF_MAC" -eq 1 ]; then
+    if command -v macchanger >/dev/null 2>&1; then
+        run_root ip link set "$IFACE" down
+        run_root macchanger -r "$IFACE"
+        run_root ip link set "$IFACE" up
+        log_ok "Randomized MAC address on '$IFACE'."
+    else
+        log_warn "macchanger is not installed; skipping MAC randomization."
+    fi
 fi
 
 echo ""
