@@ -192,6 +192,20 @@ if [ -z "$IFACE" ]; then
     exit 1
 fi
 
+# Shorten long Ubuntu/Debian predictable names (e.g. wlxe4beedcdeef4 = 15 chars)
+# so airmon-ng doesn't hang trying to append 'mon' past Linux's 15-char IFNAMSIZ limit.
+if [ "${#IFACE}" -gt 11 ]; then
+    SHORT_NAME="wlan0"
+    if ip link show "$SHORT_NAME" >/dev/null 2>&1; then
+        SHORT_NAME="wlan1"
+    fi
+    run_root ip link set "$IFACE" down 2>/dev/null || true
+    if run_root ip link set "$IFACE" name "$SHORT_NAME" 2>/dev/null; then
+        log_ok "Renamed long interface '$IFACE' -> '$SHORT_NAME' (avoids airmon-ng 15-char name bug)."
+        IFACE="$SHORT_NAME"
+    fi
+fi
+
 if [ -n "$REG_DOMAIN" ]; then
     run_root iw reg set "$REG_DOMAIN"
     log_ok "Set regulatory domain to '$REG_DOMAIN' (make sure this matches your local regulations)."
